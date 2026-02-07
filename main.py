@@ -120,6 +120,7 @@ class GateApplication:
         ### Start the web server
         try:
             StargateWebServer.stargate = self.stargate
+            StargateWebServer.log = self.log
             self.httpd_server = HTTPServer(('', self.cfg.get("control_api_server_port")), StargateWebServer)
             self.httpd_thread = threading.Thread(name="stargate-http", target=self.httpd_server.serve_forever)
             self.httpd_thread.daemon = True

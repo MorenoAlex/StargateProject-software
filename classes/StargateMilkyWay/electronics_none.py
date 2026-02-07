@@ -3,10 +3,12 @@ from hardware_simulation import DCMotorSim
 from hardware_simulation import LEDSim
 from hardware_simulation import NeopixelSim
 
+from electronics import HARDWARE_MODE_NONE
+
 class ElectronicsNone:
 
     def __init__(self):
-
+        self.hw_mode = HARDWARE_MODE_NONE
         self.name = "Impaired - No Motor, LED, and/or NeoPixel Hardware"
 
         self.neopixel_pin = None

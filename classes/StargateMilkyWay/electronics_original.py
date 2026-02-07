@@ -8,9 +8,12 @@ from gpiozero import LED # pylint: disable=import-error
 from hardware_simulation import DCMotorSim, StepperSim, LEDSim
 from stargate_config import StargateConfig
 
+from electronics import HARDWARE_MODE_ORIGINAL
+
 class ElectronicsOriginal:
 
     def __init__(self, app):
+        self.hw_mode = HARDWARE_MODE_ORIGINAL
 
         self.cfg = app.cfg
         self.log = app.log

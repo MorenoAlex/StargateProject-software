@@ -3,6 +3,7 @@
 HARDWARE_MODE_NONE = 0
 HARDWARE_MODE_ORIGINAL = 1
 HARDWARE_MODE_MAINBOARD_1V1 = 2
+HARDWARE_MODE_SERIE = 3
 
 class Electronics: # pylint: disable=too-few-public-methods
 
@@ -18,6 +19,9 @@ class Electronics: # pylint: disable=too-few-public-methods
             if hw_mode == HARDWARE_MODE_MAINBOARD_1V1:
                 from electronics_mainboard_1v1 import ElectronicsMainBoard1V1 # pylint: disable=import-outside-toplevel
                 return ElectronicsMainBoard1V1(app)
+            if hw_mode == HARDWARE_MODE_SERIE:
+                from electronics_serie import ElectronicsSerie # pylint: disable=import-outside-toplevel
+                return ElectronicsSerie(app)
 
         # Default: No Electronics, simulate everything
         from electronics_none import ElectronicsNone # pylint: disable=import-outside-toplevel
@@ -66,9 +70,13 @@ class HardwareDetector:
     def get_hardware_mode(self):
         if self.hardware_mode is None:
             devices = self.get_i2c_devices()
+            adafruit = self.signature_adafruit_shields
 
-            if all( item in devices for item in self.signature_adafruit_shields ):
+            if all( item in devices for item in adafruit ):
                 self.hardware_mode = HARDWARE_MODE_ORIGINAL
+            # SG1 serie : only one adafruit needed (1 stepper & 1 motor for 7th chevron). Has to be the first signature.
+            elif ( adafruit[0] in devices and not any( item in devices for item in adafruit[1:] ) ):
+                self.hardware_mode = HARDWARE_MODE_SERIE
             elif all( item in devices for item in self.signature_mainboard_1v1 ):
                 self.hardware_mode = HARDWARE_MODE_MAINBOARD_1V1
             else:

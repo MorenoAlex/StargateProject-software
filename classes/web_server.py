@@ -363,7 +363,8 @@ class StargateWebServer(SimpleHTTPRequestHandler):
 
             return
 
-        except: # pylint: disable=bare-except
+        except (NameError, ValueError) as ex: # pylint: disable=bare-except
+            self.log.log(str(ex))
             if self.stargate.cfg.get("control_api_debug_enable"): # pylint: disable=no-member
                 raise
 

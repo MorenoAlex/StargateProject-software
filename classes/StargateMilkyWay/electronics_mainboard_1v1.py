@@ -16,11 +16,14 @@ from adafruit_mcp3xxx.analog_in import AnalogIn # pylint: disable=import-error
 from hardware_simulation import DCMotorSim, StepperSim, LEDSim
 from stargate_config import StargateConfig
 
+from electronics import HARDWARE_MODE_MAINBOARD_1V1
+
 # pylint: disable=too-many-public-methods
 
 class ElectronicsMainBoard1V1:
 
     def __init__(self, app):
+        self.hw_mode = HARDWARE_MODE_MAINBOARD_1V1
 
         self.cfg = app.cfg
         self.log = app.log

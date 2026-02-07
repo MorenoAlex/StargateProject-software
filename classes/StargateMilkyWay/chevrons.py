@@ -1,6 +1,8 @@
 from random import choice
 from time import sleep
 
+from electronics import HARDWARE_MODE_SERIE
+
 class ChevronManager:
 
     def __init__(self, app):
@@ -18,7 +20,7 @@ class ChevronManager:
         # Retrieve the Chevron config and initialize the Chevron objects
         self.chevrons = {}
         for chevron_number in range(1,10):
-            self.chevrons[chevron_number] = Chevron( self.electronics, chevron_number, self.audio, self.cfg )
+            self.chevrons[chevron_number] = Chevron(self.app, self.electronics, chevron_number, self.audio, self.cfg, self.chevrons )
 
     def get( self, chevron_number ):
         return self.chevrons[int(chevron_number)]
@@ -57,11 +59,15 @@ class Chevron:
     The motor_number is the number for the motor as an int.
     """
 
-    def __init__(self, electronics, chevron_number, audio, cfg):
+    def __init__(self, app, electronics, chevron_number, audio, cfg, chevrons):
 
         self.cfg = cfg
         self.audio = audio
+        self.app = app
+        self.log = app.log
         self.electronics = electronics
+        self.chevron_number = chevron_number
+        self.chevrons = chevrons
 
         # Retrieve Configurations
         # TODO: Move to allow config to change without restart
@@ -79,6 +85,26 @@ class Chevron:
         self.led_state = False
 
     def cycle_outgoing(self):
+        # Serie mode = only the 7th chevron moves.
+        if self.electronics.hw_mode == HARDWARE_MODE_SERIE:
+            ch7 = self.chevrons[7]
+            if self.chevron_number == 7:
+                self.audio.sound_start('chevron_lock')
+            else:
+                self.audio.sound_start('chevron_engage')
+            sleep(0.250)
+            ch7.light_on()
+            sleep(0.500)
+            ch7.lock()
+            sleep(0.500)
+            ch7.unlock()
+            sleep(0.250)
+            self.light_on()
+            if self.chevron_number != 7:
+                sleep(0.250)
+                ch7.light_off()
+            return
+        
         self.move_down() # Motor down, light on
         self.move_up() # Motor up, light unchanged
 
@@ -106,20 +132,33 @@ class Chevron:
         self.motor.throttle = None # Stop the motor
         self.position = "locked"
 
+    def lock(self):
+        self.motor.throttle = self.chevron_up_throttle # Start the motor
+        sleep(self.chevron_up_time) # motor movement time
+        self.motor.throttle = None # Stop the motor
+        self.position = "locked"
+
+    def unlock(self):
+        self.motor.throttle = self.chevron_down_throttle # Start the motor
+        sleep(self.chevron_down_time) # Motor movement time
+        self.motor.throttle = None # Stop the motor
+        self.position = "unlocked"
+
     def light_on(self):
         if self.led:
             self.led.on()
         self.led_state = True
+        
+    def light_off(self):
+        if self.led:
+            self.led.off()
+        self.led_state = False
 
     def incoming_on(self):
-        if self.led:
-            self.led.on()
-
+        self.light_on()
         self.audio.incoming_chevron()
 
     def off(self, sound=None):
         if sound == 'on':
-            choice(self.audio.incoming_chevron_sounds).play()
-        if self.led:
-            self.led.off()
-        self.led_state = False
+            self.audio.sound_start(choice(self.audio.incoming_chevron_sounds))
+        self.light_off()
