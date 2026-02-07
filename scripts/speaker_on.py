@@ -1,7 +1,12 @@
 from time import sleep
-import simpleaudio as sa
+import subprocess
 
-wave_obj = sa.WaveObject.from_wave_file("/home/pi/sg1_v4/soundfx/inaudible.wav")
-play_obj = wave_obj.play()
-sleep(1) # End after 1 second
-# play_obj.wait_done()
+proc = subprocess.Popen(
+    ["aplay", "/home/pi/sg1_v4/soundfx/inaudible.wav"],
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL
+)
+
+sleep(1)
+
+proc.terminate()
