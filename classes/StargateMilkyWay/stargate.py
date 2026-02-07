@@ -13,6 +13,7 @@ from subspace_client import SubspaceClient
 from wormhole_manager import WormholeManager
 from subspace_server import SubspaceServer
 from dialing_log import DialingLog
+from electronics import HARDWARE_MODE_SERIE
 
 class Stargate:
     """
@@ -148,7 +149,8 @@ class Stargate:
         :return: Nothing is returned
         """
         if len(self.address_buffer_outgoing) > self.locked_chevrons_outgoing:
-            self.ring.move_symbol_to_chevron(self.address_buffer_outgoing[self.locked_chevrons_outgoing], self.locked_chevrons_outgoing + 1)  # Dial the symbol
+            target_chevron = 7 if (self.electronics.hw_mode == HARDWARE_MODE_SERIE) else (self.locked_chevrons_outgoing + 1)
+            self.ring.move_symbol_to_chevron(self.address_buffer_outgoing[self.locked_chevrons_outgoing], target_chevron)  # Dial the symbol
             self.locked_chevrons_outgoing += 1  # Increment the locked chevrons variable.
 
             # If the gate shutdown requested, play the stop-dialing sound, and stop doing things.
