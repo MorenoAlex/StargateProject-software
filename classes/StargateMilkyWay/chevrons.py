@@ -119,7 +119,7 @@ class Chevron:
 
     def off(self, sound=None):
         if sound == 'on':
-            choice(self.audio.incoming_chevron_sounds).play()
+            self.audio.sound_start(choice(self.audio.incoming_chevron_sounds))
         if self.led:
             self.led.off()
         self.led_state = False
