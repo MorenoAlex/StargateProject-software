@@ -84,25 +84,26 @@ class Chevron:
         self.position = "unknown"
         self.led_state = False
 
-    def cycle_outgoing(self):
+    def cycle_outgoing(self, glyph):
         # Serie mode = only the 7th chevron moves.
-        if self.electronics.hw_mode == HARDWARE_MODE_SERIE:
-            ch7 = self.chevrons[7]
-            if self.chevron_number == 7:
+        if glyph != None and self.electronics.hw_mode == HARDWARE_MODE_SERIE:
+            ch_top = self.chevrons[7]
+            last_glyph = self.chevron_number > 6 and glyph == 1
+            if last_glyph:
                 self.audio.sound_start('chevron_lock')
             else:
                 self.audio.sound_start('chevron_engage')
             sleep(0.250)
-            ch7.light_on()
+            ch_top.light_on()
             sleep(0.500)
-            ch7.lock()
+            ch_top.lock()
             sleep(0.500)
-            ch7.unlock()
+            ch_top.unlock()
             sleep(0.250)
             self.light_on()
-            if self.chevron_number != 7:
+            if not last_glyph:
                 sleep(0.250)
-                ch7.light_off()
+                ch_top.light_off()
             return
         
         self.move_down() # Motor down, light on
@@ -113,10 +114,7 @@ class Chevron:
         self.audio.sound_start('chevron_1') # chev down audio
         sleep(self.audio_chevron_down_headstart)
 
-        self.motor.throttle = self.chevron_down_throttle # Start the motor
-        sleep(self.chevron_down_time) # Motor movement time
-        self.motor.throttle = None # Stop the motor
-        self.position = "unlocked"
+        self.lock()
 
         ### Turn on the LED ###
         sleep(self.chevron_down_wait_time) # wait time without motion
@@ -127,10 +125,7 @@ class Chevron:
     def move_up(self):
         ### Chevron Down ###
         self.audio.sound_start('chevron_2') # chev up audio
-        self.motor.throttle = self.chevron_up_throttle # Start the motor
-        sleep(self.chevron_up_time) # motor movement time
-        self.motor.throttle = None # Stop the motor
-        self.position = "locked"
+        self.unlock()
 
     def lock(self):
         self.motor.throttle = self.chevron_up_throttle # Start the motor
