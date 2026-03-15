@@ -118,15 +118,20 @@ class ElectronicsSerie:
             6: LED(13),
             7: LED(19),
             8: LEDSim(),
-            9: LEDSim()
+            9: LEDSim(),
+            'alarm': LED(4)
         }
+        
+    def get_alarm_led(self):
+        return self.led_channels['alarm']
 
     def get_chevron_led(self, chevron_number):
         channel = self.board_cfg.get(f"chevron_{chevron_number}_led_channel")
         return self.led_channels[channel]
 
     def get_chevron_motor(self, chevron_number):
-        channel = self.board_cfg.get(f"chevron_{chevron_number}_motor_channel")
+        # In the serie, only the top chevron is moving. Here, it would be channel 1.
+        channel = self.board_cfg.get(f"chevron_{1}_motor_channel")
         return self.motor_channels[channel]
 
     def get_stepper(self):

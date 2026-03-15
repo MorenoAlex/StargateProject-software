@@ -79,7 +79,7 @@ class Stargate:
                 raise
 
         ### Notify that the Stargate is ready
-        self.audio.play_random_clip("startup")
+        self.audio.sound_start('chevron_1')
         self.log.log('The Stargate is started and ready!')
 
     def initialize_gate_state_vars(self):
@@ -150,6 +150,12 @@ class Stargate:
         """
         if len(self.address_buffer_outgoing) > self.locked_chevrons_outgoing:
             target_chevron = 7 if (self.electronics.hw_mode == HARDWARE_MODE_SERIE) else (self.locked_chevrons_outgoing + 1)
+            
+            # If first chevron, we start the alarm.
+            self.electronics.get_alarm_led().on()
+            if not self.audio.is_playing('sgc_alarm'):
+                self.audio.sound_start('sgc_alarm')
+            
             self.ring.move_symbol_to_chevron(self.address_buffer_outgoing[self.locked_chevrons_outgoing], target_chevron)  # Dial the symbol
             self.locked_chevrons_outgoing += 1  # Increment the locked chevrons variable.
 
@@ -160,7 +166,7 @@ class Stargate:
                 return
 
             try:
-                self.chevrons.get(self.locked_chevrons_outgoing).cycle_outgoing()  # Do the chevron locking thing.
+                self.chevrons.get(self.locked_chevrons_outgoing).cycle_outgoing(self.address_buffer_outgoing[self.locked_chevrons_outgoing - 1])  # Do the chevron locking thing.
             except KeyError:  # If we dialed more chevrons than the stargate can handle.
                 pass  # Just pass without activating a chevron.
 
@@ -229,7 +235,11 @@ class Stargate:
 
                 # Play the audio clip for incoming wormhole for the first chevron
                 if self.locked_chevrons_incoming == 1:
-                    self.audio.play_random_clip("IncomingWormhole")
+                    # Turn on alarm led.
+                    self.electronics.get_alarm_led().on()
+                    if not self.audio.is_playing('sgc_offworld-alarm'):
+                        self.audio.sound_start('sgc_offworld-alarm')
+                    #self.audio.play_random_clip("IncomingWormhole")
 
                 self.last_activity_time = time()  # update the last_activity_time
 
@@ -344,6 +354,11 @@ class Stargate:
 
         # Turn off the chevrons
         self.chevrons.all_off()
+        
+        # Turn off alarm light.
+        self.electronics.get_alarm_led().off()
+        self.audio.sound_stop('sgc_offworld-alarm')
+        self.audio.sound_stop('sgc_alarm')
 
         # Turn off the DHD lights
         self.dialer.hardware.clear_lights()
