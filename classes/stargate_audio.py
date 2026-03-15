@@ -13,33 +13,35 @@ class StargateAudio:
 
         self.sound_fx_root = base_path + "/soundfx/" + self.galaxy_path
 
-        # Force jack analogique une fois
-        #subprocess.run(["amixer", "cset", "numid=3", "1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self._sounds = {}
 
-        self.sounds = {}
+        self._sounds['rolling_ring'] = {'file': self._init_file_path("/roll.wav"), 'loop': True}
+        self._sounds['dialing_cancel'] = {'file': self._init_file_path("/cancel.wav")}
+        self._sounds['dialing_fail'] = {'file': self._init_file_path("/dial_fail_sg1.wav")}
 
-        self.sounds['rolling_ring'] = {'file': self.init_wav_file("/roll.wav")}
-        self.sounds['dialing_cancel'] = {'file': self.init_wav_file("/cancel.wav")}
-        self.sounds['dialing_fail'] = {'file': self.init_wav_file("/dial_fail_sg1.wav")}
+        self._sounds['wormhole_open'] = {'file': self._init_file_path("/eh_usual_open.wav")}
+        self._sounds['wormhole_established'] = {'file': self._init_file_path("/wormhole-loop.wav"), 'loop': True}
+        self._sounds['wormhole_close'] = {'file': self._init_file_path("/eh_usual_close.wav")}
 
-        self.sounds['wormhole_open'] = {'file': self.init_wav_file("/eh_usual_open.wav")}
-        self.sounds['wormhole_established'] = {'file': self.init_wav_file("/wormhole-loop.wav")}
-        self.sounds['wormhole_close'] = {'file': self.init_wav_file("/eh_usual_close.wav")}
-
-        self.sounds['chevron_1'] = {'file': self.init_wav_file("/chev_usual_1.wav")}
-        self.sounds['chevron_2'] = {'file': self.init_wav_file("/chev_usual_2.wav")}
-        self.sounds['chevron_3'] = {'file': self.init_wav_file("/chev_usual_3.wav")}
-        self.sounds['chevron_4'] = {'file': self.init_wav_file("/chev_usual_4.wav")}
-        self.sounds['chevron_5'] = {'file': self.init_wav_file("/chev_usual_5.wav")}
-        self.sounds['chevron_6'] = {'file': self.init_wav_file("/chev_usual_6.wav")}
-        self.sounds['chevron_7'] = {'file': self.init_wav_file("/chev_usual_7.wav")}
+        self._sounds['chevron_1'] = {'file': self._init_file_path("/chev_usual_1.wav")}
+        self._sounds['chevron_2'] = {'file': self._init_file_path("/chev_usual_2.wav")}
+        self._sounds['chevron_3'] = {'file': self._init_file_path("/chev_usual_3.wav")}
+        self._sounds['chevron_4'] = {'file': self._init_file_path("/chev_usual_4.wav")}
+        self._sounds['chevron_5'] = {'file': self._init_file_path("/chev_usual_5.wav")}
+        self._sounds['chevron_6'] = {'file': self._init_file_path("/chev_usual_6.wav")}
+        self._sounds['chevron_7'] = {'file': self._init_file_path("/chev_usual_7.wav")}
         
-        self.sounds['chevron_engage'] = {'file': self.init_wav_file("/chevron_engage.wav")}
-        self.sounds['chevron_lock'] = {'file': self.init_wav_file("/chevron_lock.wav")}
+        self._sounds['chevron_engage'] = {'file': self._init_file_path("/chevron_engage.wav")}
+        self._sounds['chevron_lock'] = {'file': self._init_file_path("/chevron_lock.wav")}
+        
+        self._sounds['sgc_alarm'] = {'file': self._init_file_path("/alarm/sgc_alarm.wav"), 'loop': True}
+        self._sounds['sgc_offworld-alarm'] = {'file': self._init_file_path("/alarm/sgc_offworld-alarm.wav"), 'loop': True}
 
         self.incoming_chevron_sounds = [
+            'chevron_1',
+            'chevron_2',
+            'chevron_3',
             'chevron_4',
-            'chevron_5',
             'chevron_6',
             'chevron_7'
         ]
@@ -49,43 +51,62 @@ class StargateAudio:
         self.volume = self.cfg.get('audio_volume')
         self.set_volume(self.volume)
 
-    def init_wav_file(self, file_path):
+    def _init_file_path(self, file_path):
         return str(self.sound_fx_root + "/" + file_path)
 
-    def _play(self, wav_path):
+    def _play(self, file_path, loop=False):
+        self.log.log(f'Playing audio "{file_path}" (loop={loop})')
+        cmd = ["play", file_path]
+        if loop:
+            cmd += ['repeat', '999999']
         return subprocess.Popen(
-            ["aplay", wav_path],
+            cmd,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
+        
+    def clip_exists(self, clip_name):
+        return self._sounds.get(clip_name) is not None
+    
+    def setup_clip(self, clip_name, file, loop=False):
+        print(self._sounds)
+        self._sounds[clip_name] = { 'file': self._init_file_path(file), 'loop': loop }
 
     def sound_start(self, clip_name):
-        if self.cfg.get('audio_enable'):
-            try:
-                self.sounds[clip_name]['obj'] = self._play(self.sounds[clip_name]['file'])
-            except Exception:
-                self.log.log("Failed to start audio file")
-
+        if not self.cfg.get('audio_enable'):
+            return
+        if not self.clip_exists(clip_name):
+            self.log.log(f'Failed to start clip "{clip_name}": clip does not exists.')
+            return
+        try:
+            path = self._sounds[clip_name]['file']
+            loop = self._sounds[clip_name].get('loop', False)
+            self._sounds[clip_name]['obj'] = self._play(path, loop)
+        except Exception as ex:
+            self.log.log(f"Failed to start audio file : {ex}")
+    
     def sound_stop(self, clip_name):
-        if self.cfg.get('audio_enable'):
-            proc = self.sounds[clip_name].get('obj')
-            if proc:
-                proc.terminate()
+        if not self.cfg.get('audio_enable') or not self.clip_exists(clip_name):
+            return
+        proc = self._sounds[clip_name].get('obj')
+        if proc:
+            proc.terminate()
 
     def is_playing(self, clip_name):
-        if self.cfg.get('audio_enable'):
-            proc = self.sounds[clip_name].get('obj')
-            if proc:
-                return proc.poll() is None
+        if not self.cfg.get('audio_enable') or not self.clip_exists(clip_name):
+            return False
+        proc = self._sounds[clip_name].get('obj')
+        if proc:
+            return proc.poll() is None
         return False
 
-
     def incoming_chevron(self):
-        if self.cfg.get('audio_enable'):
-            try:
-                self._play(choice(self.incoming_chevron_sounds)['file'])
-            except Exception:
-                self.log.log("Failed to start audio file")
+        if not self.cfg.get('audio_enable'):
+            return
+        try:
+            self._play(self._sounds[choice(self.incoming_chevron_sounds)]['file'])
+        except Exception:
+            self.log.log("Failed to start audio file")
 
     def play_random_clip(self, directory):
 
@@ -161,7 +182,7 @@ class StargateAudio:
 
         try:
             subprocess.run(['amixer', '-M', 'set', 'Headphone', f'{self.volume}%'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            subprocess.run(['amixer', '-M', 'set', 'PCM', f'{self.volume}%'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(['amixer', '-c', '0', '-M', 'set', 'PCM', f'{self.volume}%'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             subprocess.run(['amixer', '-M', 'set', 'Speaker', f'{self.volume}%'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.log.log(f'Audio set to {self.volume}%')
         except Exception:

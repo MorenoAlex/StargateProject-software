@@ -182,7 +182,7 @@ class StargateWebServer(SimpleHTTPRequestHandler):
                 return
 
             if self.path == "/do/chevron_cycle":
-                self.stargate.chevrons.get(int(data['chevron_number'])).cycle_outgoing()
+                self.stargate.chevrons.get(int(data['chevron_number'])).cycle_outgoing(None)
                 data = { "success": True }
 
             elif self.path == "/do/all_chevron_leds_off":
@@ -282,15 +282,17 @@ class StargateWebServer(SimpleHTTPRequestHandler):
 
                 try:
                     # Convert path into proper dictionary key
-                    clip_name = clip.replace('/', '_').split('.')[0]
-                    if clip_name[0] == '_':
-                        clip_name = clip_name[1:]
+                    clip_name = os.path.basename(clip).split('.')[0]
 
                     # Clip has not been initialized
-                    if clip_name not in self.stargate.audio.sounds:
-                        self.stargate.audio.sounds[clip_name] = { 'file': self.stargate.audio.init_wav_file('/' + clip) }
+                    if not self.stargate.audio.clip_exists(clip_name):
+                        self.stargate.audio.setup_clip(clip_name, clip)
 
-                    self.stargate.audio.sound_start(clip_name)
+                    # If already playing, it is stopped.
+                    if self.stargate.audio.is_playing(clip_name):
+                        self.stargate.audio.sound_stop(clip_name)
+                    else:
+                        self.stargate.audio.sound_start(clip_name)
                 except ValueError as ex:
                     data = { "success": False, "error": str(ex) }
                     return
